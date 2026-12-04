@@ -168,6 +168,11 @@ class VtHelper:
         self, vt_selection: List[str] = None, details: bool = True
     ) -> Iterator[Tuple[str, Dict]]:
         """Yield the vts from the Redis NVTicache."""
+        logger.debug(
+            "get_vt_iterator called with vt_selection: %s, details: %s",
+            f"{len(vt_selection)} items" if vt_selection is not None else None,
+            details,
+        )
 
         oids = None
         if not vt_selection or details:
@@ -183,13 +188,30 @@ class VtHelper:
 
             if not vt_selection:
                 vt_selection = [v for _, v in vt_collection]
+                logger.debug(
+                    "get_vt_iterator substituting vt_collection for"
+                    " empty vt_selection",
+                )
 
             if details:
                 # luckily notus doesn't have dependency therefore we can
                 # treat oids for dependency lookup as a dict
                 oids = dict(vt_collection)
 
+        logger.debug(
+            "get_vt_iterator about to sort vt_selection with %d items",
+            len(vt_selection),
+        )
         vt_selection.sort()
+        logger.debug(
+            "get_vt_iterator sorted vt_selection with %d items",
+            len(vt_selection),
+        )
+        logger.debug(
+            "get_vt_iterator will yield those of the %d items in"
+            " vt_selection that respond to get_single_vt",
+            len(vt_selection),
+        )
         for vt_id in vt_selection:
             vt = self.get_single_vt(vt_id, oids)
             if vt:

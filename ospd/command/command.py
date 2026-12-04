@@ -357,6 +357,22 @@ class GetVts(BaseCommand):
 
         vt_details = False if _details == '0' else True
 
+        logger.debug(
+            "get_vts invoked with vt_id: %s, vt_filter: %s, details: %s,"
+            " version_only: %s",
+            vt_id,
+            vt_filter,
+            vt_details,
+            version_only,
+        )
+
+        logger.debug(
+            "get_vts (vt_filter: %s) looking through %d vts to answer"
+            " the request",
+            vt_filter,
+            len(self._daemon.vts),
+        )
+
         if self._daemon.vts and vt_id and vt_id not in self._daemon.vts:
             self._daemon.vts.is_cache_available = True
             text = f"Failed to find vulnerability test '{vt_id}'"
@@ -372,11 +388,27 @@ class GetVts(BaseCommand):
                 self._daemon.vts.is_cache_available = True
                 raise filter_error
 
+        logger.debug(
+            "get_vts (vt_filter: %s) filtering returned %s",
+            vt_filter,
+            f"{len(filtered_vts):d} vts" if filtered_vts else filtered_vts,
+        )
+
         if not version_only:
             vts_selection = self._daemon.get_vts_selection_list(
                 vt_id, filtered_vts
             )
+            logger.debug(
+                "get_vts (vt_filter: %s) %s vts selected",
+                vt_filter,
+                len(vts_selection),
+            )
+
         # List of xml pieces with the generator to be iterated
+        logger.debug(
+            "get_vts (vt_filter: %s) about to yield get_vts start tag",
+            vt_filter,
+        )
         yield xml_helper.create_response('get_vts')
 
         begin_vts_tag = xml_helper.create_element('vts')
@@ -406,12 +438,26 @@ class GetVts(BaseCommand):
                 begin_vts_tag, "sha256_hash", self._daemon.vts.sha256_hash
             )
 
+        logger.debug(
+            "get_vts (vt_filter: %s) about to yield vts start tag: %s",
+            vt_filter,
+            begin_vts_tag,
+        )
         yield begin_vts_tag
+
         if not version_only:
             for vt in self._daemon.get_vt_iterator(vts_selection, vt_details):
                 yield xml_helper.add_element(self._daemon.get_vt_xml(vt))
 
+        logger.debug(
+            "get_vts (vt_filter: %s) about to yield vts end tag",
+            vt_filter,
+        )
         yield xml_helper.create_element('vts', end=True)
+        logger.debug(
+            "get_vts (vt_filter: %s) about to yield get_vts end tag",
+            vt_filter,
+        )
         yield xml_helper.create_response('get_vts', end=True)
 
         self._daemon.vts.is_cache_available = True

@@ -381,7 +381,18 @@ class OpenvasDB:
         if not pattern:
             raise RequiredArgument('get_elem_pattern_by_index', 'pattern')
 
-        return sorted(ctx.keys(pattern))
+        logger.debug("get_keys_by_pattern about to fetch keys from kvstore")
+        keys = ctx.keys(pattern)
+        logger.debug(
+            "get_keys_by_pattern about to sort keys with %d elements",
+            len(keys),
+        )
+        sortedkeys = sorted(keys)
+        logger.debug(
+            "get_keys_by_pattern sorted keys with %d elements",
+            len(keys),
+        )
+        return sortedkeys
 
     @classmethod
     def get_filenames_and_oids(
@@ -406,6 +417,14 @@ class OpenvasDB:
             raise RequiredArgument('get_filenames_and_oids', 'parser')
 
         items = cls.get_keys_by_pattern(ctx, pattern)
+        logger.debug(
+            "get_filenames_and_oids called with"
+            " pattern: %s, parser: %s;"
+            " about to return %d items",
+            pattern,
+            parser,
+            len(items),
+        )
 
         return ((ctx.lindex(item, 0), parser(item)) for item in items)
 
